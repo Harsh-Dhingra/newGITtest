@@ -1,0 +1,79 @@
+Evaluation Function -- Red-Blue Nim (Extra Credit)
+==================================================
+
+This file explains the heuristic evaluation function used by the
+depth-limited MinMax search (invoked with the -d option).  It is the
+evaluate(...) function in red_blue_nim.py.
+
+When the search reaches its depth limit without having reached the end of the
+game, it cannot know the true outcome, so it returns a heuristic estimate of
+how good the (non-terminal) position is for the computer.  The estimate is
+always expressed from the computer's point of view: a positive number means
+the position favours the computer, a negative number means it favours the
+human, and the magnitude reflects how strongly.
+
+
+The two facts the heuristic is built on
+---------------------------------------
+1. WHO IS FORCED TO MOVE MATTERS.
+   The game ends the instant a player begins a turn with an empty pile.  In
+   the STANDARD version that player LOSES, so being the player who is forced
+   to keep moving as a pile drains toward zero is BAD.  In the MISERE version
+   the rule is reversed, so being forced to move is GOOD.  Therefore the sign
+   of the estimate depends on whose turn it is at the leaf position, and it
+   flips between the two versions.
+
+2. THE SCORE IS THE MARBLES LEFT ON THE TABLE.
+   The number of points won or lost equals the value of the marbles that
+   remain when the game ends (red_value per red marble, blue_value per blue
+   marble).  So the more valuable material is still on the table, the more is
+   at stake, and the more decisive the eventual result will be.
+
+
+How the estimate is computed
+----------------------------
+    points    = red * red_value + blue * blue_value
+    min_pile  = min(red, blue)
+    proximity = 1 / (1 + min_pile)
+    base      = points * proximity
+
+    standard:  estimate = -base  if it is the computer's turn
+                          +base  if it is the human's turn
+    misere  :  estimate = +base  if it is the computer's turn
+                          -base  if it is the human's turn
+
+Explanation of each piece:
+
+  * "points" captures fact #2 -- how much is at stake right now.  A position
+    with a lot of (valuable) material left on the table can swing the score by
+    a lot, so it is weighted more heavily.
+
+  * "min_pile" measures how close the game is to ending.  A pile can only be
+    emptied one or two marbles at a time, and the game ends as soon as EITHER
+    pile hits zero, so the SMALLER pile is the one that decides when the game
+    ends.  When the smaller pile is tiny, the position is close to terminal
+    and the estimate should be near a true win/loss value; when it is large,
+    the outcome is still far away and uncertain, so "proximity" damps the
+    estimate toward 0.  This gives the search a smooth gradient that grows
+    sharper as the game nears its end.
+
+  * The SIGN encodes fact #1.  In the standard version the player who is on
+    the move is the one at risk of eventually being caught with an empty pile,
+    so a leaf reached on the computer's turn is scored negatively and a leaf
+    reached on the human's turn is scored positively.  The misere version
+    flips both signs, exactly matching the flipped win/loss rule.
+
+
+Why this is a reasonable heuristic
+----------------------------------
+The heuristic is deliberately consistent with the exact terminal_value(...)
+used at real end-of-game positions: both are signed by whose turn it is and
+scaled by the point value of the remaining marbles, and both flip sign between
+the standard and misere versions.  The depth-limited estimate is simply a
+softened version of that same idea for positions whose true outcome is not yet
+known -- it points the search toward positions where the OPPONENT is the one
+being squeezed toward an empty pile while valuable marbles are still on the
+table.  Because "proximity" keeps the estimate bounded below the true terminal
+magnitude, real wins and losses discovered by the search are always preferred
+to merely promising heuristic scores, which keeps the depth-limited player's
+decisions sensible.
