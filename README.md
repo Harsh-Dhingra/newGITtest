@@ -96,6 +96,28 @@ sync of 1,000 emails can take 30–60 minutes. It's resumable — closing the ta
 or restarting the app doesn't lose progress, and only ever re-processes what
 hasn't been analyzed yet.
 
+## Try it without Gmail
+
+Want to see the full pipeline — real Ollama extraction, the knowledge graph,
+clustering, Ask — without waiting on Google OAuth or a real inbox? Seed a
+demo account instead:
+
+```bash
+npm run seed:demo
+npm run dev
+```
+
+The script prints a `document.cookie = "..."` line — paste it into your
+browser's console at http://localhost:3000 and reload; you're now "signed
+in" as a demo account with 16 realistic, unanalyzed emails across several
+threads (a work project, an invoice, a travel booking, a support thread,
+newsletters, a security alert). From Overview, run **Analyze → Embed →
+Build graph → Group** in order — each one calls your real local Ollama, same
+as it would for real mail (skip **Sync**: the demo account has no real
+Gmail token, so that one will fail — that's expected). Re-running
+`npm run seed:demo` is safe; it reuses the same demo account instead of
+duplicating it, and just hands you a fresh login cookie.
+
 ## How it works
 
 ```
@@ -141,5 +163,6 @@ src/app/api/          REST routes wiring the lib layer to the UI
 src/app/              Overview, Graph, Groups, Inbox, Ask, Settings pages
 src/components/       GraphCanvas (custom force-directed renderer), shared UI
 scripts/selftest.ts   Non-Gmail, non-UI test harness
+scripts/seed-demo.ts  Seeds a demo account so you can try the app without Gmail
 .claude/skills/       Notes on the graph engine's design (see SKILL.md there)
 ```
